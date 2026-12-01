@@ -34,7 +34,7 @@ buildFuture = false
 
   [params.homeInfoParams]
     Title = "Ofir Tal"
-    Content = "Security research on ETW, Windows internals and detection engineering."
+    Content = "Security research and detection engineering."
 
   [[params.socialIcons]]
     name = "github"

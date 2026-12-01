@@ -638,3 +638,16 @@ Event:
 }
 ```
 * Note: I used remote symbols here to get a more accurate view of the symbols.
+
+### Wrapping up
+That's the tour of the interesting parts. sealighter-rs started as a way to scratch my own itch while researching ETW, and I hope it
+saves you some of the time it saved me.
+
+There is more in the [README](https://github.com/ofir286/sealighter-rs#readme) that I didn't cover here, like the full config
+reference, the interactive config wizard and token group decoding. For filtering, the original [Sealighter
+documentation](https://github.com/pathtofile/Sealighter/blob/master/docs/FILTERING.md) still applies.
+
+Keep in mind this is a personal research tool, so expect some rough edges, especially around the kernel stack traces. If you find a
+bug or have a feature idea, feel free to open an issue on the [repo](https://github.com/ofir286/sealighter-rs/issues).
+
+Next up is the article about ETW rundown events, which the process enrichment and remote symbol resolution rely on.
