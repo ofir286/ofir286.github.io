@@ -29,12 +29,6 @@ If you are not familiar with Sealighter, it is a research tool for ETW that allo
 
 This project uses ferrisetw ([my branch of it](https://github.com/ofir286/ferrisetw/tree/sealighter-rs)) to handle the subscription, session creation and event parsing of ETW. It is a Rust project inspired by krabsetw, which is what the original Sealighter uses.
 
-To give you a taste before the details: with one extra line in the config, a bare process creation event also tells you who started the process and how (the full config and event are in the Quick Start below):
-
-```json
-"enriched_process_command_line_ParentProcessID": "\"C:\\Windows\\system32\\cmd.exe\" /c whoami"
-```
-
 ### Quick Start
 To start using the tool you need a config file that specifies the ETW sessions you want to create and the providers you want to subscribe to. Once your config file is set you can run the tool and start getting events.
 
