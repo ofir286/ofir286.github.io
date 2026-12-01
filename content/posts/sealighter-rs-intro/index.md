@@ -26,6 +26,8 @@ It is meant to work out of the box with the original Sealighter configs, with a 
 - Kernel provider stack traces
 - Some other weird options no one will probably use
 
+The full documentation and usage of sealighter-rs is in the [README](https://github.com/ofir286/sealighter-rs#readme). This article only goes over the interesting parts.
+
 If you are not familiar with Sealighter, it is a research tool for ETW that allows the researcher to subscribe and filter to multiple ETW providers in a very robust way. All this work is built on top of what @pathtofile has already built, so all credit goes to him - https://github.com/pathtofile/Sealighter
 
 This project uses ferrisetw ([my branch of it](https://github.com/ofir286/ferrisetw/tree/sealighter-rs)) to handle the subscription, session creation and event parsing of ETW. It is a Rust project inspired by krabsetw, which is what the original Sealighter uses.
@@ -96,7 +98,7 @@ After running it we will start getting events:
 
 A note on the command line: it is exactly what the parent passed when it created the process, so `whoami` shows up as it was typed in the `cmd /c whoami` line, while a process started with a full path shows that full path.
 
-I will not go over all the config options here. I'll try to go over everything that is actually interesting IMO, and is not in the original Sealighter.
+I will not go over all the config options here (the [README](https://github.com/ofir286/sealighter-rs#readme) lists them all). I'll try to go over everything that is actually interesting IMO, and is not in the original Sealighter.
 
 ### Process name and command line enrichment
 A very straightforward addition, but greatly helpful when trying to do some quick checks for events from specific processes. A lot of ETW events contain the PID of a process, but at first glance it is hard to identify which process it is and whether I care about it at the moment. I found myself constantly running stuff like `tasklist | findstr <pid>` when researching, and it is way worse when I want to go back to logs from a few days ago, when the process no longer exists.
@@ -177,7 +179,7 @@ To do this we use a background session that subscribes to process creation event
 It also uses process rundown events to populate the cache on startup so it will be full with all alive processes when the session starts (I wrote a [separate article about rundown events](/posts/rundown-events/) if you are interested).
 
 I know it's the process image path and not the name, but it gives more context and it's nicer if you want to filter by the path.
-Speaking of which, I will not go over all the filtering options for this tool, since I think the original Sealighter did a great job with it, so I tried to match everything from there.
+Speaking of which, I will not go over all the filtering options for this tool, since I think the original Sealighter did a great job with it, so I tried to match everything from there. The original [filtering documentation](https://github.com/pathtofile/Sealighter/blob/master/docs/FILTERING.md) applies here as well, and the [configuration documentation](https://github.com/pathtofile/Sealighter/blob/master/docs/CONFIGURATION.md) covers the shared config options.
 
 We can now also use these enriched fields for filtering, like so:
 
@@ -463,7 +465,7 @@ We combine it with rundown ETW events and live ETW events of module loads to get
 Then for each one we use symbol_finder to download and parse the PDBs. When we get an event with an address, we see which module's address space this address is in (from the cache we built). We then subtract the module base from the address, so we are left with the RVA inside the module, and use symbol_finder on this module with the RVA to find the correct symbol.
 We do all of that because (A) I thought it was cool to combine what I learned about ETW rundown events with another tool that I have made, and (B) I wanted to be able to resolve symbols also in protected processes, where opening a direct handle to them is not easy.
 
-A note about this example event: depending on the OS version you are using, you might need to enable this type of event on the specific process you want to see it on, using a PPL process.
+A note about this example event: depending on the OS version you are using, you might need to enable this type of event on the specific process you want to see it on, using an antimaware PPL process and NtSetInformationProcess.
 
 Config:
 ```json
