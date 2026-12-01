@@ -1,44 +1,44 @@
 ---
 title: "sealighter-rs: an ETW logger in Rust"
-date: 2026-12-05
+date: 2026-12-01
 draft: true            # true = not published. Change to false (or delete the line) to publish
 tags: ["etw", "rust", "windows"]
 series: ["sealighter-rs and ETW internals"]   # same text in every article of a series
-summary: "Sealighter rust clone with some additional featres and QoL changes."
-description: "ETW research tool with process enrichment, symbol resulation and more"
+summary: "Sealighter rust implementation with some additional features and QoL changes."
+description: "ETW research tool with process enrichment, symbol resolution and more"
 showToc: true          # table of contents on the right/top
 ---
 ## Sealighter-rs
 
-### intro
-I've been a big fan of [Sealighter](https://github.com/pathtofile/Sealighter) for a long time now. i have found it a very convenient and research oriented tool to do exactly what i need when researching and testing ETW
-ive created this version to try and do the exact same thing, mostly for myself, and in time added more and more features i was missing for my research.
-it had gotten to a point where i think it might be actually useful to use by other people so I decided to publish it.
+### Intro
+I've been a big fan of [Sealighter](https://github.com/pathtofile/Sealighter) for a long time now. I have found it a very convenient and research oriented tool to do exactly what I need when researching and testing ETW.
+I've created this version to try and do the exact same thing, mostly for myself, and in time I added more and more features I was missing for my research.
+It got to a point where I think it might be actually useful to other people, so I decided to publish it.
 
-it is meant to work out of the box with original sealighter configs with a few caveats ([the differences are listed in the README](https://github.com/ofir286/sealighter-rs#differences-from-the-original-sealighter)), and adds more options on top of them that ill go into their detail in this article, the notable ones are:
+It is meant to work out of the box with the original Sealighter configs, with a few caveats ([the differences are listed in the README](https://github.com/ofir286/sealighter-rs#differences-from-the-original-sealighter)). It also adds more options on top of them, which I'll go into in this article. The notable ones are:
 
-- process name and commandline enrichment
-- tapping into existing sessions
-- symbol resolution (including remote processes and the kernel, resolved from PDBs downloaded from the Microsoft symbol server)
-- rundown events (events showing the current state of when the ETW session had started - see the [dedicated article](/posts/rundown-events/) about this)
-- threat intelligence provider support - using the awesome work from [Connor McGarr's research on the SecurityTrace flag](https://connormcgarr.github.io/securitytrace-etw-ppl/)
-- kernel provider stack traces
-- some other weird options no one will probably use
+- Process name and command line enrichment
+- Tapping into existing sessions
+- Symbol resolution (including remote processes and the kernel, resolved from PDBs downloaded from the Microsoft symbol server)
+- Rundown events (events showing the current state of the system when the ETW session starts, see the [dedicated article](/posts/rundown-events/) about this)
+- Threat Intelligence provider support, using the awesome work from [Connor McGarr's research on the SecurityTrace flag](https://connormcgarr.github.io/securitytrace-etw-ppl/)
+- Kernel provider stack traces
+- Some other weird options no one will probably use
 
-if you are not familiar with Sealighter it is a research tool for ETW research allowing the researcher to subscribe and filter to multiple ETW providers in a very robust way. all this work is built on top of what @pathotfile has already built so all credit goes to him - https://github.com/pathtofile/Sealighter
+If you are not familiar with Sealighter, it is a research tool for ETW that allows the researcher to subscribe and filter to multiple ETW providers in a very robust way. All this work is built on top of what @pathtofile has already built, so all credit goes to him - https://github.com/pathtofile/Sealighter
 
-this project is using ferrisetw ([my branch of it](https://github.com/ofir286/ferrisetw/tree/sealighter-rs)) to handle the subscription, session creation and event parsing of ETW, which is a rust project inspired by krabsetw, which is what the original sealighter uses.
+This project uses ferrisetw ([my branch of it](https://github.com/ofir286/ferrisetw/tree/sealighter-rs)) to handle the subscription, session creation and event parsing of ETW. It is a Rust project inspired by krabsetw, which is what the original Sealighter uses.
 
-to give you a taste before the details: with one extra line in the config, a bare process creation event also tells you who started the process and how (the full config and event are in the Quick Start below):
+To give you a taste before the details: with one extra line in the config, a bare process creation event also tells you who started the process and how (the full config and event are in the Quick Start below):
 
 ```json
 "enriched_process_command_line_ParentProcessID": "\"C:\\Windows\\system32\\cmd.exe\" /c whoami"
 ```
 
 ### Quick Start
-to start using the tool you need a config file that specifies the ETW sessions you want to create and the providers you want to subscribe to, once your config file is set you can run the tool and start getting events.
+To start using the tool you need a config file that specifies the ETW sessions you want to create and the providers you want to subscribe to. Once your config file is set you can run the tool and start getting events.
 
-example ([example_config.json](https://github.com/ofir286/sealighter-rs/blob/main/example_config.json)):
+Example ([example_config.json](https://github.com/ofir286/sealighter-rs/blob/main/example_config.json)):
 ```json
 {
     "session_properties": {
@@ -60,7 +60,7 @@ example ([example_config.json](https://github.com/ofir286/sealighter-rs/blob/mai
     ]
 }
 ```
-after running it we will start getting events:
+After running it we will start getting events:
 ```json
 {
   "header": {
@@ -99,14 +99,14 @@ after running it we will start getting events:
 }
 ```
 
-a note on the command line: it is exactly what the parent passed when it created the process, so `whoami` shows up as it was typed in the `cmd /c whoami` line, while a process started with a full path shows that full path.
+A note on the command line: it is exactly what the parent passed when it created the process, so `whoami` shows up as it was typed in the `cmd /c whoami` line, while a process started with a full path shows that full path.
 
-ill not go over all the config options here, I'll try to go over everything that is actually interesting imo, and is not in the original sealighter
+I will not go over all the config options here. I'll try to go over everything that is actually interesting IMO, and is not in the original Sealighter.
 
-### Process name and Commandline enrichment
-a very straightforward addition, but greatly helpful when trying to do some quick checks for events from specific processes. a lot of ETW events contain PID of a process, but in first glance it hard to identify what is this process and do i care about it atm. i found myself constantly running stuff like tasklist| findstr <pid> when researching, and it way worst when i want to go back to logging from a few days ago when this processes no longer exists.
-Enter `"enrich_process_name": true` and `"enrich_process_command_line": true,` this 2 flags in your config will automatically enrich the process name and the command line from the PID found in the header of the event.
-you can also use `"enrich_process_name_fields":[]` and `"enrich_process_command_line_fields":[]` to specify other fields in the event that the tool will try to enrich upon, so for example we can use a config like this([example_config_enrich_process.json](https://github.com/ofir286/sealighter-rs/blob/main/example_config_enrich_process.json)):
+### Process name and command line enrichment
+A very straightforward addition, but greatly helpful when trying to do some quick checks for events from specific processes. A lot of ETW events contain the PID of a process, but at first glance it is hard to identify which process it is and whether I care about it at the moment. I found myself constantly running stuff like `tasklist | findstr <pid>` when researching, and it is way worse when I want to go back to logs from a few days ago, when the process no longer exists.
+Enter `"enrich_process_name": true` and `"enrich_process_command_line": true`. These 2 flags in your config will automatically enrich the process name and the command line from the PID found in the header of the event.
+You can also use `"enrich_process_name_fields":[]` and `"enrich_process_command_line_fields":[]` to specify other fields in the event that the tool will try to enrich. For example, we can use a config like this ([example_config_enrich_process.json](https://github.com/ofir286/sealighter-rs/blob/main/example_config_enrich_process.json)):
 ```json
 {
     "session_properties": {
@@ -132,7 +132,7 @@ you can also use `"enrich_process_name_fields":[]` and `"enrich_process_command_
 }
 ```
 
-to get an event like this:
+To get an event like this:
 ```json
 {
   "header": {
@@ -176,11 +176,11 @@ to get an event like this:
 }
 ```
 
-to do this we use a background sessions that subscribes to process creation events both from the kernel session and user session to get both commandline and full image path, and keeps a cache of process by their pid to enrich on each event it is found in.
+To do this we use a background session that subscribes to process creation events, both from the kernel session and the user session, to get both the command line and the full image path. It keeps a cache of processes by their PID, which is used to enrich each event it is found in.
 It also uses process rundown events to populate the cache on startup so it will be full with all alive processes when the session starts (I wrote a [separate article about rundown events](/posts/rundown-events/) if you are interested).
-I know its the process image path and not the name, but it give more context and its nicer if you want to filter by its path.
-speaking of which i will not go over all the filtering options for this tool since I think the original sealighter did a great job with it, so i tried to match everything from there.
-we can now also use this enriched fields for filtering like so:
+I know it's the process image path and not the name, but it gives more context and it's nicer if you want to filter by the path.
+Speaking of which, I will not go over all the filtering options for this tool, since I think the original Sealighter did a great job with it, so I tried to match everything from there.
+We can now also use these enriched fields for filtering, like so:
 
 ```json
 {
@@ -211,11 +211,11 @@ we can now also use this enriched fields for filtering like so:
 
 ```
 
-### tapping into existing sessions
-this is also pretty straightforward one, an ETW consumer can tap into already existing sessions, so sealighter-rs allows us to do that using the config field: `"tap_session": <session name>`
-one of the most important sessions security researchers usually want to look into is the `Microsoft-Windows-Security-Auditing` provider, but you cannot create a new ETW session that will subscribe to this provider if the session is not an autologger session. lucky for us we can just tap into the `Eventlog-Security` session that the eventlog uses. this way we can get the events without creating a new autologger session.
+### Tapping into existing sessions
+This is also a pretty straightforward one. An ETW consumer can tap into already existing sessions, so sealighter-rs allows us to do that using the config field: `"tap_session": <session name>`.
+One of the most important providers security researchers usually want to look into is `Microsoft-Windows-Security-Auditing`, but you cannot create a new ETW session that subscribes to this provider unless the session is an autologger session. Lucky for us, we can just tap into the `Eventlog-Security` session that the event log uses. This way we get the events without creating a new autologger session.
 
-config:
+Config:
 ```json
 {
     "session_properties": {
@@ -233,7 +233,7 @@ config:
 
 ```
 
-event:
+Event:
 ```json
 {
   "header": {
@@ -283,11 +283,11 @@ event:
 }
 ```
 
-### Threat intelligence provider
-once i saw the awesome research by [Connor McGarr](https://connormcgarr.github.io/securitytrace-etw-ppl/) (see also his [ThreatIntelligenceConsumer](https://github.com/connormcgarr/ThreatIntelligenceConsumer)) which shows how we can create an autologger session that listens to the Threat Intelligence provider and to subscribe to it using a simple user mode hook i had to implement support for this in this tool. when you use in the config `"security_trace_bypass": true` it will perform the hook need to tap into the session.
-you still need to follow the usual steps like running the reg file and restart. i've also added my version of the reg file which just makes the session report stack traces as well, it is in the repo.
+### Threat Intelligence provider
+Once I saw the awesome research by [Connor McGarr](https://connormcgarr.github.io/securitytrace-etw-ppl/) (see also his [ThreatIntelligenceConsumer](https://github.com/connormcgarr/ThreatIntelligenceConsumer)), which shows how we can create an autologger session that listens to the Threat Intelligence provider and subscribe to it using a simple user mode hook, I had to implement support for this in this tool. When you use `"security_trace_bypass": true` in the config, it will perform the hook needed to tap into the session.
+You still need to follow the usual steps, like running the reg file and restarting. I've also added my version of the reg file, which just makes the session report stack traces as well. It is in the repo.
 
-config:
+Config:
 ```json
 {
     "session_properties":
@@ -308,7 +308,7 @@ config:
 }
 ```
 
-event:
+Event:
 ```json
 {
   "header": {
@@ -357,15 +357,15 @@ event:
 ```
 
 ### Symbol resolution
-This is the one feature that started this project, I actually implemented this for myself in the original Sealighter a couple of years back.
-in a lot of ETW events we can get memory addresses, can be from fields like StartAddress on a thread creation event, or the call stack address we can get for each event using 'report_stacktrace' in the config.
-we can use 'resolve_symbols' in the config to automatically try and resolve the symbols of the addresses, by default resolving the stack frames if they are available.
-if you want to try and resolve other fields just add to the config `"symbol_resolve_fields"` array with the relevant field names.
-by default it uses dbghelp to try and resolve the symbols, from the context of sealighter process - that means it will only be relevant for knowndll addresses that share the same addresses accross process and for kernel addresses.
-I know this is not correct per say, but since most of the time what i care about are addresses from ntdll and the like i found it quite helpful without the need of opening a handle to a remote process and downloading its symbols.
-mainly because we can get many events from many different processes and fetching symbols to each one in real time sounded a bit too much for me. (there is a remote symbol resolution section just a few lines down don't panic)
+This is the one feature that started this project. I actually implemented this for myself in the original Sealighter a couple of years back.
+In a lot of ETW events we can get memory addresses. They can be in fields like StartAddress on a thread creation event, or the call stack addresses we can get for each event using `report_stacktrace` in the config.
+We can use `resolve_symbols` in the config to automatically try and resolve the symbols of the addresses, by default resolving the stack frames if they are available.
+If you want to try and resolve other fields, just add the `"symbol_resolve_fields"` array to the config with the relevant field names.
+By default it uses DbgHelp to try and resolve the symbols, from the context of the sealighter process. That means it will only be relevant for known DLL addresses that are the same across processes, and for kernel addresses.
+I know this is not correct per se, but since most of the time what I care about are addresses from ntdll and the like, I found it quite helpful, without the need to open a handle to a remote process and download its symbols.
+Mainly because we can get many events from many different processes, and fetching symbols for each one in real time sounded a bit too much for me. (There is a remote symbol resolution section just a few lines down, don't panic.)
 
-config:
+Config:
 ```json
 {
     "session_properties": {
@@ -397,7 +397,7 @@ config:
 
 ```
 
-event:
+Event:
 ```json
 {
   "header": {
@@ -450,16 +450,16 @@ event:
 }
 ```
 
-### remote symbol resolution
-we do support the option to specify in the session properties a specific remote process we would like to use for resolving the symbols from the events, so, to use a common example we can target lsass to see what specific addresses and the symbols of this addresses mimikatz and other credential dumping tools are reading from it.
-to get symbols from a remote process in this way we actually do not open a handle to it and we do not use dbghelp (not directly at least).
-we use another tool i wrote called [symbol_finder](https://github.com/ofir286/symbol_finder) which can take a file and download and parse its pdb from microsoft symbol server
-we combine it with a rundown ETW events and live ETW events of module_load events to get all modules loaded into the target process, their image paths and base addresses in the process.
-then for each one we use symbol_finder to download and parse the pdbs, than when we get an event with an address, we see what is the module whose address space this address is in (from the cache we built) we can then subtract this address so we are left with the RVA of the address and the module. we then use symbol finder on this module with the RVA to find the correct symbol.
-we do all of that because A i thought it was cool to combine what i learned about ETW rundown events and another tool that i have made, and B since i wanted to be able to parse symbols also in protected processes where opening a direct handle to them is not easy.
-note about this example event, depending on the OS version you are using you might need to enable this type of event on the specific process you want to see it on using a PPL process.
+### Remote symbol resolution
+We do support specifying a remote process in the session properties, to use for resolving the symbols from the events. To use a common example, we can target lsass to see what specific addresses mimikatz and other credential dumping tools are reading from it, and the symbols of those addresses.
+To get symbols from a remote process in this way, we actually do not open a handle to it and we do not use DbgHelp (not directly at least).
+We use another tool I wrote called [symbol_finder](https://github.com/ofir286/symbol_finder), which can take a file, download its PDB from the Microsoft symbol server and parse it.
+We combine it with rundown ETW events and live ETW events of module loads to get all the modules loaded into the target process, with their image paths and base addresses in the process.
+Then for each one we use symbol_finder to download and parse the PDBs. When we get an event with an address, we see which module's address space this address is in (from the cache we built). We then subtract the module base from the address, so we are left with the RVA inside the module, and use symbol_finder on this module with the RVA to find the correct symbol.
+We do all of that because (A) I thought it was cool to combine what I learned about ETW rundown events with another tool that I have made, and (B) I wanted to be able to resolve symbols also in protected processes, where opening a direct handle to them is not easy.
+A note about this example event: depending on the OS version you are using, you might need to enable this type of event on the specific process you want to see it on, using a PPL process.
 
-config:
+Config:
 ```json
 {
   "session_properties": {
@@ -495,7 +495,7 @@ config:
 
 ```
 
-event:
+Event:
 ```json
 {
     "header":
@@ -541,11 +541,11 @@ event:
 ```
 
 
-### kernel provider stack trace
-not much to say here other than its kinda works, but take this with a grain of salt since the kernel trace behaves differently than normal user sessions, and the kernel stacks arrive seperatly from the event itself we than need to patch together using QPC timestamps, its cool but dont rely on its accuracy.
-to use it you also need to specify the opcode you want to see its stack trace as follows:
+### Kernel provider stack trace
+Not much to say here other than it kinda works. Take this with a grain of salt, since the kernel trace behaves differently than normal user sessions. The kernel stacks arrive separately from the event itself, and we then need to patch them together using QPC timestamps. It's cool, but don't rely on its accuracy.
+To use it you also need to specify the opcode you want to see its stack trace for, as follows:
 
-config:
+Config:
 ```json
 {
   "session_properties": {
@@ -573,7 +573,7 @@ config:
 
 ```
 
-event:
+Event:
 ```json
 {
   "header": {
@@ -628,4 +628,4 @@ event:
   ]
 }
 ```
-* note used remote symbols here to get a more accurate view of the symbols.
+* Note: I used remote symbols here to get a more accurate view of the symbols.
