@@ -15,11 +15,11 @@ I've been a big fan of [Sealighter](https://github.com/pathtofile/Sealighter) fo
 ive created this version to try and do the exact same thing, mostly for myself, and in time added more and more features i was missing for my research.
 it had gotten to a point where i think it might be actually useful to use by other people so I decided to publish it.
 
-it is meant to work out of the box with original sealighter configs with a few caveouts(link to the read me section on the changes), and adds more options on top of them that ill go into their detail in this article, the notable ones are:
+it is meant to work out of the box with original sealighter configs with a few caveats ([the differences are listed in the README](https://github.com/ofir286/sealighter-rs#differences-from-the-original-sealighter)), and adds more options on top of them that ill go into their detail in this article, the notable ones are:
 
 - process name and commandline enrichment
 - tapping into existing sessions
-- symbol resolution (including remote process and private symbols)
+- symbol resolution (including remote processes and the kernel, resolved from PDBs downloaded from the Microsoft symbol server)
 - rundown events (events showing the current state of when the ETW session had started - see the [dedicated article](/posts/rundown-events/) about this)
 - threat intelligence provider support - using the awesome work from [Connor McGarr's research on the SecurityTrace flag](https://connormcgarr.github.io/securitytrace-etw-ppl/)
 - kernel provider stack traces
@@ -27,7 +27,13 @@ it is meant to work out of the box with original sealighter configs with a few c
 
 if you are not familiar with Sealighter it is a research tool for ETW research allowing the researcher to subscribe and filter to multiple ETW providers in a very robust way. all this work is built on top of what @pathotfile has already built so all credit goes to him - https://github.com/pathtofile/Sealighter
 
-this project is using ferrisetw ([my branch of it](https://github.com/ofir286/ferrisetw/tree/sealighter-rs)) to handle the subscription, session creation and event parsing of ETW, which is the a rust project inspierd by krabsetw, which is what the original sealighter uses.
+this project is using ferrisetw ([my branch of it](https://github.com/ofir286/ferrisetw/tree/sealighter-rs)) to handle the subscription, session creation and event parsing of ETW, which is a rust project inspired by krabsetw, which is what the original sealighter uses.
+
+to give you a taste before the details: with one extra line in the config, a bare process creation event also tells you what the new process is and how it was started (the full config and event are in the Quick Start below):
+
+```json
+"enriched_process_command_line_ProcessID": "\"C:\\Windows\\system32\\cmd.exe\" /c whoami"
+```
 
 ### Quick Start
 to start using the tool you need a config file that specifies the ETW sessions you want to create and the providers you want to subscribe to, once your config file is set you can run the tool and start getting events.
@@ -92,6 +98,8 @@ after running it we will start getting events:
   }
 }
 ```
+
+a note on the command line: it is exactly what the parent passed when it created the process, so `whoami` shows up as it was typed in the `cmd /c whoami` line, while a process started with a full path shows that full path.
 
 ill not go over all the config options here, I'll try to go over everything that is actually interesting imo, and is not in the original sealighter
 
