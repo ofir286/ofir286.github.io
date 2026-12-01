@@ -13,6 +13,7 @@ showToc: true          # table of contents on the right/top
 ### Intro
 I've been a big fan of [Sealighter](https://github.com/pathtofile/Sealighter) for a long time now. I have found it a very convenient and research oriented tool to do exactly what I need when researching and testing ETW.
 I've created this version to try and do the exact same thing, mostly for myself, and in time I added more and more features I was missing for my research.
+
 It got to a point where I think it might be actually useful to other people, so I decided to publish it.
 
 It is meant to work out of the box with the original Sealighter configs, with a few caveats ([the differences are listed in the README](https://github.com/ofir286/sealighter-rs#differences-from-the-original-sealighter)). It also adds more options on top of them, which I'll go into in this article. The notable ones are:
@@ -100,7 +101,9 @@ I will not go over all the config options here. I'll try to go over everything t
 ### Process name and command line enrichment
 A very straightforward addition, but greatly helpful when trying to do some quick checks for events from specific processes. A lot of ETW events contain the PID of a process, but at first glance it is hard to identify which process it is and whether I care about it at the moment. I found myself constantly running stuff like `tasklist | findstr <pid>` when researching, and it is way worse when I want to go back to logs from a few days ago, when the process no longer exists.
 Enter `"enrich_process_name": true` and `"enrich_process_command_line": true`. These 2 flags in your config will automatically enrich the process name and the command line from the PID found in the header of the event.
+
 You can also use `"enrich_process_name_fields":[]` and `"enrich_process_command_line_fields":[]` to specify other fields in the event that the tool will try to enrich. For example, we can use a config like this ([example_config_enrich_process.json](https://github.com/ofir286/sealighter-rs/blob/main/example_config_enrich_process.json)):
+
 ```json
 {
     "session_properties": {
@@ -172,8 +175,10 @@ To get an event like this:
 
 To do this we use a background session that subscribes to process creation events, both from the kernel session and the user session, to get both the command line and the full image path. It keeps a cache of processes by their PID, which is used to enrich each event it is found in.
 It also uses process rundown events to populate the cache on startup so it will be full with all alive processes when the session starts (I wrote a [separate article about rundown events](/posts/rundown-events/) if you are interested).
+
 I know it's the process image path and not the name, but it gives more context and it's nicer if you want to filter by the path.
 Speaking of which, I will not go over all the filtering options for this tool, since I think the original Sealighter did a great job with it, so I tried to match everything from there.
+
 We can now also use these enriched fields for filtering, like so:
 
 ```json
@@ -279,6 +284,7 @@ Event:
 
 ### Threat Intelligence provider
 Once I saw the awesome research by [Connor McGarr](https://connormcgarr.github.io/securitytrace-etw-ppl/) (see also his [ThreatIntelligenceConsumer](https://github.com/connormcgarr/ThreatIntelligenceConsumer)), which shows how we can create an autologger session that listens to the Threat Intelligence provider and subscribe to it using a simple user mode hook, I had to implement support for this in this tool. When you use `"security_trace_bypass": true` in the config, it will perform the hook needed to tap into the session.
+
 You still need to follow the usual steps, like running the reg file and restarting. I've also added my version of the reg file, which just makes the session report stack traces as well. It is in the repo.
 
 Config:
@@ -352,9 +358,11 @@ Event:
 
 ### Symbol resolution
 This is the one feature that started this project. I actually implemented this for myself in the original Sealighter a couple of years back.
+
 In a lot of ETW events we can get memory addresses. They can be in fields like StartAddress on a thread creation event, or the call stack addresses we can get for each event using `report_stacktrace` in the config.
 We can use `resolve_symbols` in the config to automatically try and resolve the symbols of the addresses, by default resolving the stack frames if they are available.
 If you want to try and resolve other fields, just add the `"symbol_resolve_fields"` array to the config with the relevant field names.
+
 By default it uses DbgHelp to try and resolve the symbols, from the context of the sealighter process. That means it will only be relevant for known DLL addresses that are the same across processes, and for kernel addresses.
 I know this is not correct per se, but since most of the time what I care about are addresses from ntdll and the like, I found it quite helpful, without the need to open a handle to a remote process and download its symbols.
 Mainly because we can get many events from many different processes, and fetching symbols for each one in real time sounded a bit too much for me. (There is a remote symbol resolution section just a few lines down, don't panic.)
@@ -447,10 +455,14 @@ Event:
 ### Remote symbol resolution
 We do support specifying a remote process in the session properties, to use for resolving the symbols from the events. To use a common example, we can target lsass to see what specific addresses mimikatz and other credential dumping tools are reading from it, and the symbols of those addresses.
 To get symbols from a remote process in this way, we actually do not open a handle to it and we do not use DbgHelp (not directly at least).
+
 We use another tool I wrote called [symbol_finder](https://github.com/ofir286/symbol_finder), which can take a file, download its PDB from the Microsoft symbol server and parse it.
+
 We combine it with rundown ETW events and live ETW events of module loads to get all the modules loaded into the target process, with their image paths and base addresses in the process.
+
 Then for each one we use symbol_finder to download and parse the PDBs. When we get an event with an address, we see which module's address space this address is in (from the cache we built). We then subtract the module base from the address, so we are left with the RVA inside the module, and use symbol_finder on this module with the RVA to find the correct symbol.
 We do all of that because (A) I thought it was cool to combine what I learned about ETW rundown events with another tool that I have made, and (B) I wanted to be able to resolve symbols also in protected processes, where opening a direct handle to them is not easy.
+
 A note about this example event: depending on the OS version you are using, you might need to enable this type of event on the specific process you want to see it on, using a PPL process.
 
 Config:
@@ -537,6 +549,7 @@ Event:
 
 ### Kernel provider stack trace
 Not much to say here other than it kinda works. Take this with a grain of salt, since the kernel trace behaves differently than normal user sessions. The kernel stacks arrive separately from the event itself, and we then need to patch them together using QPC timestamps. It's cool, but don't rely on its accuracy.
+
 To use it you also need to specify the opcode you want to see its stack trace for, as follows:
 
 Config:
