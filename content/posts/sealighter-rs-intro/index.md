@@ -29,10 +29,10 @@ if you are not familiar with Sealighter it is a research tool for ETW research a
 
 this project is using ferrisetw ([my branch of it](https://github.com/ofir286/ferrisetw/tree/sealighter-rs)) to handle the subscription, session creation and event parsing of ETW, which is a rust project inspired by krabsetw, which is what the original sealighter uses.
 
-to give you a taste before the details: with one extra line in the config, a bare process creation event also tells you what the new process is and how it was started (the full config and event are in the Quick Start below):
+to give you a taste before the details: with one extra line in the config, a bare process creation event also tells you who started the process and how (the full config and event are in the Quick Start below):
 
 ```json
-"enriched_process_command_line_ProcessID": "\"C:\\Windows\\system32\\cmd.exe\" /c whoami"
+"enriched_process_command_line_ParentProcessID": "\"C:\\Windows\\system32\\cmd.exe\" /c whoami"
 ```
 
 ### Quick Start
