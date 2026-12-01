@@ -5,7 +5,9 @@ ShowToc: false
 ShowReadingTime: false
 ---
 
-I'm Ofir Tal, a security researcher. My research areas are ETW, Windows internals and detection engineering.
+I like Cyber Security & Food.
+
+My posts are mostly about Cyber Security, my life is mostly about Food.
 
 Code and tools: [github.com/ofir286](https://github.com/ofir286).
 
