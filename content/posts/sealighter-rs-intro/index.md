@@ -181,7 +181,7 @@ It also uses process rundown events to populate the cache on startup so it will 
 I know it's the process image path and not the name, but it gives more context and it's nicer if you want to filter by the path.
 Speaking of which, I will not go over all the filtering options for this tool, since I think the original Sealighter did a great job with it, so I tried to match everything from there. The original [filtering documentation](https://github.com/pathtofile/Sealighter/blob/master/docs/FILTERING.md) applies here as well, and the [configuration documentation](https://github.com/pathtofile/Sealighter/blob/master/docs/CONFIGURATION.md) covers the shared config options.
 
-We can now also use these enriched fields for filtering, like so:
+We can now also use these enriched fields for filtering, like so ([example_config_command_line_filter.json](https://github.com/ofir286/sealighter-rs/blob/main/advanced/example_config_command_line_filter.json)):
 
 ```json
 {
@@ -216,7 +216,7 @@ We can now also use these enriched fields for filtering, like so:
 This is also a pretty straightforward one. An ETW consumer can tap into already existing sessions, so sealighter-rs allows us to do that using the config field: `"tap_session": <session name>`.
 One of the most important providers security researchers usually want to look into is `Microsoft-Windows-Security-Auditing`, but you cannot create a new ETW session that subscribes to this provider unless the session is an autologger session. Lucky for us, we can just tap into the `Eventlog-Security` session that the event log uses. This way we get the events without creating a new autologger session.
 
-Config:
+Config ([example_config_tap_session.json](https://github.com/ofir286/sealighter-rs/blob/main/example_config_tap_session.json)):
 ```json
 {
     "session_properties": {
@@ -289,7 +289,7 @@ Once I saw the awesome research by [Connor McGarr](https://connormcgarr.github.i
 
 You still need to follow the usual steps, like running the reg file and restarting. I've also added my version of the reg file, which just makes the session report stack traces as well. It is in the repo.
 
-Config:
+Config ([example_config_ti.json](https://github.com/ofir286/sealighter-rs/blob/main/example_config_ti.json)):
 ```json
 {
     "session_properties":
@@ -369,7 +369,7 @@ By default it uses DbgHelp to try and resolve the symbols, from the context of t
 I know this is not correct per se, but since most of the time what I care about are addresses from ntdll and the like, I found it quite helpful, without the need to open a handle to a remote process and download its symbols.
 Mainly because we can get many events from many different processes, and fetching symbols for each one in real time sounded a bit too much for me. (There is a remote symbol resolution section just a few lines down, don't panic.)
 
-Config:
+Config ([example_config_symbols.json](https://github.com/ofir286/sealighter-rs/blob/main/example_config_symbols.json)):
 ```json
 {
     "session_properties": {
@@ -467,7 +467,7 @@ We do all of that because (A) I thought it was cool to combine what I learned ab
 
 A note about this example event: depending on the OS version you are using, you might need to enable this type of event on the specific process you want to see it on, using an antimaware PPL process and NtSetInformationProcess.
 
-Config:
+Config ([example_config_lsass_symbols.json](https://github.com/ofir286/sealighter-rs/blob/main/advanced/example_config_lsass_symbols.json)):
 ```json
 {
   "session_properties": {
@@ -554,7 +554,7 @@ Not much to say here other than it kinda works. Take this with a grain of salt, 
 
 To use it you also need to specify the opcode you want to see its stack trace for, as follows:
 
-Config:
+Config ([example_config_kernel_stacktrace.json](https://github.com/ofir286/sealighter-rs/blob/main/advanced/example_config_kernel_stacktrace.json)):
 ```json
 {
   "session_properties": {
