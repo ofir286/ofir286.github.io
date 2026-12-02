@@ -16,6 +16,8 @@ I've created this version to try and do the exact same thing, mostly for myself,
 
 It got to a point where I think it might be actually useful to other people, so I decided to publish it.
 
+**A note on how this was built:** the code of sealighter-rs is written entirely by AI. I designed what I wanted it to do, directed the work, and tested the results thoroughly. The README is AI-generated as well, which is why I wrote this article: to point out the parts that actually matter, in my own words.
+
 It is meant to work out of the box with the original Sealighter configs, with a few caveats ([the differences are listed in the README](https://github.com/ofir286/sealighter-rs#differences-from-the-original-sealighter)). It also adds more options on top of them, which I'll go into in this article. The notable ones are:
 
 - Process name and command line enrichment
