@@ -170,7 +170,7 @@ Event:
 ```
 
 ### Usage
-I find rundown events to be very useful, and there are several features in sealighter-rs itself which heavily rely upon them, like the process name and command line enrichment and remote symbol resolution.
+I find rundown events to be very useful, and there are several features in sealighter-rs itself which heavily rely upon them, like the [process name and command line enrichment](/posts/sealighter-rs-intro/#process-name-and-command-line-enrichment) and [remote symbol resolution](/posts/sealighter-rs-intro/#remote-symbol-resolution).
 
 Specifically for remote symbol resolution, the image load rundown event is what allows us to find the image base of loaded modules, even for processes we could not enumerate live since we lack the permission to do so (protected processes).
 
