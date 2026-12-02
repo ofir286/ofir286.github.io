@@ -28,7 +28,7 @@ It is meant to work out of the box with the original Sealighter configs, with a 
 - Kernel provider stack traces
 - Some other weird options no one will probably use
 
-The full documentation and usage of sealighter-rs is in the [README](https://github.com/ofir286/sealighter-rs#readme). This article only goes over the interesting parts.
+The source is on GitHub: [ofir286/sealighter-rs](https://github.com/ofir286/sealighter-rs). The full documentation and usage are in the [README](https://github.com/ofir286/sealighter-rs#readme). This article only goes over the interesting parts.
 
 If you are not familiar with Sealighter, it is a research tool for ETW that allows the researcher to subscribe and filter to multiple ETW providers in a very robust way. All this work is built on top of what @pathtofile has already built, so all credit goes to him - https://github.com/pathtofile/Sealighter
 
