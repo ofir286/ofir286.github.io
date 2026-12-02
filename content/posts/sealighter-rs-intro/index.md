@@ -1,7 +1,7 @@
 ---
 title: "sealighter-rs: an ETW logger in Rust"
 date: 2026-12-01
-draft: true            # true = not published. Change to false (or delete the line) to publish
+draft: false
 tags: ["etw", "rust", "windows"]
 series: ["sealighter-rs and ETW internals"]   # same text in every article of a series
 summary: "Sealighter rust implementation with some additional features and QoL changes."
