@@ -362,8 +362,8 @@ Event:
 This is the one feature that started this project. I actually implemented this for myself in the original Sealighter a couple of years back.
 
 In a lot of ETW events we can get memory addresses. They can be in fields like StartAddress on a thread creation event, or the call stack addresses we can get for each event using `report_stacktrace` in the config.
-We can use `resolve_symbols` in the config to automatically try and resolve the symbols of the addresses, by default resolving the stack frames if they are available.
-If you want to try and resolve other fields, just add the `"symbol_resolve_fields"` array to the config with the relevant field names.
+We can use `resolve_symbols` in the config to automatically try and resolve the symbols of the addresses, by default resolving the stack frames if they are available, and every property the event schema defines as a pointer.
+If you want to try and resolve other fields (ones the schema does not define as pointers, like `StartAddr` below), just add the `"symbol_resolve_fields"` array to the config with the relevant field names.
 
 By default it uses DbgHelp to try and resolve the symbols, from the context of the sealighter process. That means it will only be relevant for known DLL addresses that are the same across processes, and for kernel addresses.
 I know this is not correct per se, but since most of the time what I care about are addresses from ntdll and the like, I found it quite helpful, without the need to open a handle to a remote process and download its symbols.
