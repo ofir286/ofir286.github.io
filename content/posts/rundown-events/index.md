@@ -11,7 +11,7 @@ showToc: true          # table of contents on the right/top
 ## ETW Rundown Events
 
 ### Intro
-I first encountered rundown events in an MSDN doc by mistake ([the image load page](https://learn.microsoft.com/en-us/windows/win32/etw/image#:~:text=EVENT_TRACE_TYPE_DC_START)). At first it sounded wrong, after all I've been using ETW for a long time and never saw this kind of behaviour.
+I first encountered rundown events in an [MSDN doc](https://learn.microsoft.com/en-us/windows/win32/etw/image#:~:text=EVENT_TRACE_TYPE_DC_START) by mistake. At first it sounded wrong, after all I've been using ETW for a long time and never saw this kind of behaviour.
 
 So I decided to investigate, and the results are this article and the implementation in [sealighter-rs](https://github.com/ofir286/sealighter-rs).
 
