@@ -4,8 +4,8 @@ date: 2026-12-02
 draft: false
 tags: ["etw", "rust", "windows"]
 series: ["sealighter-rs and ETW internals"]   # same text in every article of a series
-summary: "What are ETW Rundown events, and how to use them"
-description: "ETW Rundown events - getting events that describe the current state instead of the usual realtime nature of ETW"
+summary: "What ETW rundown events are, and how to use them"
+description: "Event Tracing for Windows (ETW) rundown events: how providers emit a snapshot of running processes, loaded images and threads, how to enable them, and how sealighter-rs uses them."
 showToc: true          # table of contents on the right/top
 ---
 ## ETW Rundown Events
