@@ -36,6 +36,9 @@ buildFuture = false
     Title = "Ofir Tal"
     Content = "Security research and detection engineering."
 
+  [params.analytics.google]
+    SiteVerificationTag = "HQfO9olAXcAwL5P-Mb0WDeYjSPyQ_py5tRMheid8Au0"
+
   [[params.socialIcons]]
     name = "github"
     url = "https://github.com/ofir286"
