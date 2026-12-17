@@ -112,7 +112,7 @@ So it seems like all we need to do is parse them correctly using this layout ins
 
 These events do, however, have a manifest as we saw in EtwExplorer. Once we extract the real event ID and qualifier from `UserData`, we can copy the `EVENT_RECORD`, patch its header `Id` (and `Version`, from the low byte of the qualifier) to match the manifest, and ask TDH (`TdhGetEventInformation`) for the schema. Then we re-encode the extracted replacement strings as a contiguous block of NUL-terminated UTF-16LE strings and feed that synthetic buffer into the regular TDH property parser, which gives us the named fields generically.
 
-One detail that is easy to miss: `mc.exe` packs a classic 32-bit message ID into the manifest's `EventDescriptor` by putting the low 16 bits in `Id` and the low byte of the qualifier (the facility code, bits 16-23) in `Version`. For `Service Control Manager` the qualifier is `0x4000`, so `Version` happens to be `0`, but for providers like `WinRM` (`0x0007`) or `Volsnap` (`0xC006`), querying TDH with `Version = 0` returns `ERROR_NOT_FOUND` unless you pass `qualifier & 0xff`.
+A classic 32-bit message ID is packed into the manifest's `EventDescriptor` by putting the low 16 bits in `Id` and the low byte of the qualifier (the facility code, bits 16-23) in `Version`. For `Service Control Manager` the qualifier is `0x4000`, so `Version` happens to be `0`, but for providers like `WinRM` (`0x0007`) or `Volsnap` (`0xC006`), querying TDH with `Version = 0` returns `ERROR_NOT_FOUND` unless you pass `qualifier & 0xff`.
 
 ## Parsing classic events in sealighter-rs
 I've implemented this in [sealighter-rs](https://github.com/ofir286/sealighter-rs). Most of the change was actually in my [ferrisetw fork](https://github.com/ofir286/ferrisetw/blob/sealighter-rs/src/classic.rs), so if you are using the library from this fork, it should work out of the box.
@@ -139,7 +139,7 @@ Config:
 }
 ```
 
-One important caveat: because classic events always arrive with `EventID == 0` in the ETW header, kernel-level event ID filtering (like `EventFilter::ByEventIds` in `ferrisetw`) will not match `7045`. The `"event_id_is": [ 7045 ]` filter above works because `sealighter-rs` applies it in user space after `ferrisetw` extracts the real event ID from `UserData`.
+Because classic events always arrive with `EventID == 0` in the ETW header, kernel-level event ID filtering (like `EventFilter::ByEventIds` in `ferrisetw`) will not match `7045`. The `"event_id_is": [ 7045 ]` filter above works because `sealighter-rs` applies it in user space after `ferrisetw` extracts the real event ID from `UserData`.
 
 Output event:
 
