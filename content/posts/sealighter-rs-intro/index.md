@@ -8,9 +8,7 @@ summary: "Sealighter rust implementation with some additional features and QoL c
 description: "ETW research tool with process enrichment, symbol resolution and more"
 showToc: true          # table of contents on the right/top
 ---
-## Sealighter-rs
-
-### Intro
+## Intro
 I've been a big fan of [Sealighter](https://github.com/pathtofile/Sealighter) for a long time now. I have found it a very convenient and research oriented tool to do exactly what I need when researching and testing ETW.
 I've created this version to try and do the exact same thing, mostly for myself, and in time I added more and more features I was missing for my research.
 
@@ -34,7 +32,7 @@ If you are not familiar with Sealighter, it is a research tool for ETW that allo
 
 This project uses ferrisetw ([my branch of it](https://github.com/ofir286/ferrisetw/tree/sealighter-rs)) to handle the subscription, session creation and event parsing of ETW. It is a Rust project inspired by krabsetw, which is what the original Sealighter uses.
 
-### Quick Start
+## Quick Start
 To start using the tool you need a config file that specifies the ETW sessions you want to create and the providers you want to subscribe to. Once your config file is set you can run the tool and start getting events.
 
 Example ([example_config.json](https://github.com/ofir286/sealighter-rs/blob/main/example_config.json)):
@@ -102,7 +100,7 @@ A note on the command line: it is exactly what the parent passed when it created
 
 I will not go over all the config options here (the [README](https://github.com/ofir286/sealighter-rs#readme) lists them all). I'll try to go over everything that is actually interesting IMO, and is not in the original Sealighter.
 
-### Process name and command line enrichment
+## Process name and command line enrichment
 A very straightforward addition, but greatly helpful when trying to do some quick checks for events from specific processes. A lot of ETW events contain the PID of a process, but at first glance it is hard to identify which process it is and whether I care about it at the moment. I found myself constantly running stuff like `tasklist | findstr <pid>` when researching, and it is way worse when I want to go back to logs from a few days ago, when the process no longer exists.
 Enter `"enrich_process_name": true` and `"enrich_process_command_line": true`. These 2 flags in your config will automatically enrich the process name and the command line from the PID found in the header of the event.
 
@@ -214,7 +212,7 @@ We can now also use these enriched fields for filtering, like so ([example_confi
 
 ```
 
-### Tapping into existing sessions
+## Tapping into existing sessions
 This is also a pretty straightforward one. An ETW consumer can tap into already existing sessions, so sealighter-rs allows us to do that using the config field: `"tap_session": <session name>`.
 One of the most important providers security researchers usually want to look into is `Microsoft-Windows-Security-Auditing`, but you cannot create a new ETW session that subscribes to this provider unless the session is an autologger session. Lucky for us, we can just tap into the `Eventlog-Security` session that the event log uses. This way we get the events without creating a new autologger session.
 
@@ -286,7 +284,7 @@ Event:
 }
 ```
 
-### Threat Intelligence provider
+## Threat Intelligence provider
 Once I saw the awesome research by [Connor McGarr](https://connormcgarr.github.io/securitytrace-etw-ppl/) (see also his [ThreatIntelligenceConsumer](https://github.com/connormcgarr/ThreatIntelligenceConsumer)), which shows how we can create an autologger session that listens to the Threat Intelligence provider and subscribe to it using a simple user mode hook, I had to implement support for this in this tool. When you use `"security_trace_bypass": true` in the config, it will perform the hook needed to tap into the session.
 
 You still need to follow the usual steps, like running the reg file and restarting. I've also added my version of the reg file, which just makes the session report stack traces as well. It is in the repo.
@@ -360,7 +358,7 @@ Event:
 }
 ```
 
-### Symbol resolution
+## Symbol resolution
 This is the one feature that started this project. I actually implemented this for myself in the original Sealighter a couple of years back.
 
 In a lot of ETW events we can get memory addresses. They can be in fields like StartAddress on a thread creation event, or the call stack addresses we can get for each event using `report_stacktrace` in the config.
@@ -456,7 +454,7 @@ Event:
 }
 ```
 
-### Remote symbol resolution
+## Remote symbol resolution
 We do support specifying a remote process in the session properties, to use for resolving the symbols from the events. To use a common example, we can target lsass to see what specific addresses mimikatz and other credential dumping tools are reading from it, and the symbols of those addresses.
 To get symbols from a remote process in this way, we actually do not open a handle to it and we do not use DbgHelp (not directly at least).
 
@@ -551,7 +549,7 @@ Event:
 ```
 
 
-### Kernel provider stack trace
+## Kernel provider stack trace
 Not much to say here other than it kinda works. Take this with a grain of salt, since the kernel trace behaves differently than normal user sessions. The kernel stacks arrive separately from the event itself, and we then need to patch them together using QPC timestamps. It's cool, but don't rely on its accuracy.
 
 To use it you also need to specify the opcode you want to see its stack trace for, as follows:
@@ -641,7 +639,7 @@ Event:
 ```
 * Note: I used remote symbols here to get a more accurate view of the symbols.
 
-### Wrapping up
+## Wrapping up
 That's the tour of the interesting parts. sealighter-rs started as a way to scratch my own itch while researching ETW, and I hope it
 saves you some of the time it saved me.
 

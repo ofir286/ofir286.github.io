@@ -8,9 +8,7 @@ summary: "What are Eventlog Classic ETW events, and how to parse them"
 description: "Eventlog Classic ETW events (win:EventlogClassic): why standard ETW tools show event ID 0 and raw binary data for providers like Service Control Manager, and how to parse them in sealighter-rs and ferrisetw."
 showToc: true
 ---
-## Eventlog Classic ETW Events
-
-### Intro
+## Intro
 When I was looking into ETW service-related events, the `Microsoft-Windows-Services` provider was the first option I used. It is well known, has most of what I needed, and even contains the `ClientProcessId` field on most events, which is crucial when wanting to triage a suspicious process creating, changing, or starting a service.
 
 But this provider was lacking one event I was interested in: service creation. If malware were to create a service as a backdoor and set its start type to automatic, without explicitly starting it, it would run on the next boot, and I would have no indication that it is related to the malware I found.
@@ -19,7 +17,7 @@ After digging around a bit, I saw the event I was looking for in a different pro
 
 I wanted to find a reliable source for this telemetry that will always report a service creation.
 
-### The problem: subscribing to Service Control Manager
+## The problem: subscribing to Service Control Manager
 Looking at the Event Log, I saw there is an event in the `System` log that is always logged:
 
 ![Event Viewer System log showing event 7045 for a newly created service](system-log-service-created.png)
@@ -69,7 +67,7 @@ showed this:
 
 We clearly got the event data, but the event ID is `0`, and nothing was parsed correctly.
 
-### What is `win:EventlogClassic`?
+## What is `win:EventlogClassic`?
 Inspecting the provider a bit closer with `logman` showed an interesting keyword set:
 
 ```text
@@ -116,7 +114,7 @@ These events do, however, have a manifest as we saw in EtwExplorer. Once we extr
 
 One detail that is easy to miss: `mc.exe` packs a classic 32-bit message ID into the manifest's `EventDescriptor` by putting the low 16 bits in `Id` and the low byte of the qualifier (the facility code, bits 16-23) in `Version`. For `Service Control Manager` the qualifier is `0x4000`, so `Version` happens to be `0`, but for providers like `WinRM` (`0x0007`) or `Volsnap` (`0xC006`), querying TDH with `Version = 0` returns `ERROR_NOT_FOUND` unless you pass `qualifier & 0xff`.
 
-### Parsing classic events in sealighter-rs
+## Parsing classic events in sealighter-rs
 I've implemented this in [sealighter-rs](https://github.com/ofir286/sealighter-rs). Most of the change was actually in my [ferrisetw fork](https://github.com/ofir286/ferrisetw/blob/sealighter-rs/src/classic.rs), so if you are using the library from this fork, it should work out of the box.
 
 Config:
@@ -182,7 +180,7 @@ Output event:
 }
 ```
 
-### Mixed providers and other examples
+## Mixed providers and other examples
 I also found that there are some providers that include both classic events and modern events. In order to check each event specifically, we can use `wevtutil gp` with `/ge:true` on a specific provider that has `win:EventlogClassic` to see which events carry this keyword as well.
 
 In the `ferrisetw` implementation, on each event we try to parse, we check both the provider keyword and that the event ID in the original header is `0`. If it is, we try to parse it as a classic event, so it should work for mixed providers as well.
@@ -206,7 +204,7 @@ Some examples of providers that use classic Event Log events are:
 
 I did not investigate each provider here, but there might be some interesting events hiding in this list.
 
-### Wrapping up
+## Wrapping up
 Eventlog Classic ETW events are used by the Event Log as we saw, and their events are even described in manifests, but their ETW binary layout is undocumented and I could not find a tool that parses them correctly, so I thought this may be useful for others as well.
 
 In our specific example of the service creation event, we are still missing a crucial part that we highlighted in the beginning, which is the client process ID. I do have a way to find it (and do much more), and I will write about it as well very soon.

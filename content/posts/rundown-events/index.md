@@ -8,14 +8,12 @@ summary: "What ETW rundown events are, and how to use them"
 description: "Event Tracing for Windows (ETW) rundown events: how providers emit a snapshot of running processes, loaded images and threads, how to enable them, and how sealighter-rs uses them."
 showToc: true          # table of contents on the right/top
 ---
-## ETW Rundown Events
-
-### Intro
+## Intro
 I first encountered rundown events in an [MSDN doc](https://learn.microsoft.com/en-us/windows/win32/etw/image#:~:text=EVENT_TRACE_TYPE_DC_START) by mistake. At first it sounded wrong, after all I've been using ETW for a long time and never saw this kind of behaviour.
 
 So I decided to investigate, and the results are this article and the implementation in [sealighter-rs](https://github.com/ofir286/sealighter-rs).
 
-### What are Rundown Events
+## What are Rundown Events
 ETW rundown events are snapshot events emitted by ETW providers to capture the current state of already-running processes, loaded modules, threads, or JIT-compiled methods when tracing starts or stops mid-session.
 
 This means that we can get a glimpse of what happened on the machine before our trace had started.
@@ -25,7 +23,7 @@ In all of my past research projects, if I wanted to listen to process creation e
 
 If I can use ETW to just ask it nicely to also give all the current running processes, and in the same session so with the same handling, well, this speaks directly to the lazy part of my research persona.
 
-### Subscribing to rundown events from user traces
+## Subscribing to rundown events from user traces
 Looking at [EtwExplorer](https://github.com/zodiacon/EtwExplorer) (by Pavel Yosifovich) on the `Microsoft-Windows-Kernel-Process` provider, I could see event 15 - ProcessRundown:
 
 ![EtwExplorer showing the ProcessRundown event](etw-explorer-processrundown.png)
@@ -100,7 +98,7 @@ I also found out that Matthew Green ([@mgreen27](https://x.com/mgreen27)) wrote 
 
 Unfortunately, other than process creation and the dedicated providers, I was not able to find other modern manifest based providers that report rundown events.
 
-### Subscribing to rundown events from kernel traces
+## Subscribing to rundown events from kernel traces
 For kernel traces this is way more straightforward. The kernel provider will emit the rundown events if you subscribe to the correct provider and opcode.
 Using that we can see rundown events for threads, image loads and more. You can look for DCStart events in [the documentation](https://learn.microsoft.com/en-us/windows/win32/etw/event-tracing-mof-classes), all DCStart events are rundown events at the start of the session.
 
@@ -169,13 +167,13 @@ Event:
 }
 ```
 
-### Usage
+## Usage
 I find rundown events to be very useful, and there are several features in sealighter-rs itself which heavily rely upon them, like the [process name and command line enrichment](/posts/sealighter-rs-intro/#process-name-and-command-line-enrichment) and [remote symbol resolution](/posts/sealighter-rs-intro/#remote-symbol-resolution).
 
 Specifically for remote symbol resolution, the image load rundown event is what allows us to find the image base of loaded modules, even for processes whose modules we cannot enumerate live by opening a handle with memory-read access (protected processes).
 
 I'm sure there are many other cool use cases out there, and the Velociraptor example from before is just an example of how powerful this type of event can be.
 
-### Wrapping up
+## Wrapping up
 Nothing in here is new or novel. Everything is documented clearly in Microsoft docs if you dig in the correct places, and apparently many tools I have been using for a while already use and take advantage of rundown events, like PerfView.
 But since it came as a surprise to me, I thought it might be worth writing about.
